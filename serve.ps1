@@ -23,15 +23,20 @@ while ($listener.IsListening) {
     $res      = $context.Response
     $urlPath  = $req.Url.LocalPath.TrimStart('/')
 
-    # Serve index.html for root requests
-    if ($urlPath -eq '' -or $urlPath -eq '/') {
-        $urlPath = 'index.html'
+    # Serve index.html for root and directory requests (mirrors nginx 'index')
+    if ($urlPath -eq '' -or $urlPath -eq '/' -or $urlPath.EndsWith('/')) {
+        $urlPath = $urlPath + 'index.html'
     }
 
     # Serve from public directory if it exists, otherwise root
     $publicDir = Join-Path $PWD 'public'
     $targetDir = if (Test-Path $publicDir) { $publicDir } else { $PWD }
     $filePath = Join-Path $targetDir $urlPath
+
+    # /manual (no trailing slash) -> /manual/index.html
+    if (Test-Path $filePath -PathType Container) {
+        $filePath = Join-Path $filePath 'index.html'
+    }
     $timestamp = Get-Date -Format "HH:mm:ss"
 
     if (Test-Path $filePath -PathType Leaf) {
